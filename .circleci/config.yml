@@ -1,0 +1,49 @@
+version: 2.1
+
+jobs:
+  build_and_test:
+    docker:
+      - image: cimg/python:3.10
+    steps:
+      - checkout
+
+      - run:
+          name: Install Dependencies
+          command: |
+            python -m pip install --upgrade pip
+            pip install -r requirements.txt
+
+      - run:
+          name: Run Tests
+          command: |
+            pytest --disable-warnings
+
+  docker_build:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - setup_remote_docker
+
+      - run:
+          name: Build Docker Image
+          command: docker build -t flask-hello-world .
+
+      # Uncomment and configure if pushing to DockerHub
+      # - run:
+      #     name: Login to DockerHub
+      #     command: echo $DOCKERHUB_PASS | docker login -u $DOCKERHUB_USER --password-stdin
+      #
+      # - run:
+      #     name: Push Docker Image
+      #     command: docker push flask-hello-world
+
+workflows:
+  version: 2
+  build_test_and_docker:
+    jobs:
+      - build_and_test
+      - docker_build:
+          requires:
+            - build_and_test
+
